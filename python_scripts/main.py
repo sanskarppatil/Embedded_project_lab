@@ -16,6 +16,18 @@ import numpy as np
 DEFAULT_SAMPLE_RATE = 16000
 DEFAULT_DURATION = 1.0
 CHUNK_SIZE = 1024
+PORT_PATTERNS = [
+    "/dev/cu.usbmodem*",
+    "/dev/ttyACM*",
+    "/dev/ttyUSB*",
+]
+
+
+def find_serial_ports():
+    ports = []
+    for pattern in PORT_PATTERNS:
+        ports.extend(glob.glob(pattern))
+    return sorted(set(ports))
 
 parser = argparse.ArgumentParser(description="Stream microphone audio to STM32 for keyword recognition")
 parser.add_argument('--duration', type=float, default=DEFAULT_DURATION, help='Seconds to record per query')
@@ -23,9 +35,10 @@ parser.add_argument('--samplerate', type=int, default=DEFAULT_SAMPLE_RATE, help=
 parser.add_argument('--port', type=str, default=None, help='Serial port to use')
 args = parser.parse_args()
 
-ports = glob.glob("/dev/cu.usbmodem*")
+ports = find_serial_ports()
 if not ports and not args.port:
-    print("Error: No STM32 device found matching /dev/cu.usbmodem*. Provide --port if necessary.")
+    patterns = ", ".join(PORT_PATTERNS)
+    print(f"Error: No STM32 device found. Checked: {patterns}. Provide --port if necessary.")
     sys.exit(1)
 
 port_name = args.port if args.port else ports[0]
@@ -96,6 +109,9 @@ while True:
                 if end_idx != -1 and end_idx + 2 < len(rx_buffer):
                     leaf = rx_buffer[end_idx + 2]
                     print(f"📌 Branch path: {leaf:02b}")
+                    print("🏁 Round complete on STM32. Reset the board to play again.")
+                    ser.close()
+                    sys.exit(0)
                 print("")
                 break
     else:

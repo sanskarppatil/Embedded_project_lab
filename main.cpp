@@ -44,21 +44,29 @@ constexpr int kQuestionCount = 4;
 constexpr int kEndingCount = 16;
 
 const char* kSpeechQuestions[kQuestionCount] = {
-    "Question 1: Is it alive?",
-    "Question 2: Is it indoors?",
-    "Question 3: Is it small?",
-    "Question 4: Do you want it?"
+    "Q1: Is it alive?",
+    "Q2: Indoors most days?",
+    "Q3: Smaller than a cat?",
+    "Q4: Would you cuddle it?"
 };
 
 const char* kSpeechEndings[kEndingCount] = {
-    "Result A: No/No/No/No","Result B: No/No/No/Yes",
-    "Result C: No/No/Yes/No","Result D: No/No/Yes/Yes",
-    "Result E: No/Yes/No/No","Result F: No/Yes/No/Yes",
-    "Result G: No/Yes/Yes/No","Result H: No/Yes/Yes/Yes",
-    "Result I: Yes/No/No/No","Result J: Yes/No/No/Yes",
-    "Result K: Yes/No/Yes/No","Result L: Yes/No/Yes/Yes",
-    "Result M: Yes/Yes/No/No","Result N: Yes/Yes/No/Yes",
-    "Result O: Yes/Yes/Yes/No","Result P: Yes/Yes/Yes/Yes"
+    "A weathered boulder",
+    "A lucky camp pillow",
+    "A paper airplane",
+    "A plush kite buddy",
+    "A stoic fridge",
+    "A beanbag throne",
+    "A desk lamp sidekick",
+    "A teddy bear boss",
+    "A backyard tortoise",
+    "A gentle pony pal",
+    "A curious squirrel",
+    "A cuddle-trained corgi",
+    "A dramatic houseplant",
+    "A goldfish roomie",
+    "A tiny gecko guest",
+    "A champion house cat"
 };
 
 const char* kSpeechLabels[] = {
@@ -76,6 +84,36 @@ static void drawCenteredText(const char* title, const char* line1, const char* l
     gfx_puts((char*)line1);
     gfx_setCursor(10, 90);
     gfx_puts((char*)line2);
+    lcd_show_frame();
+}
+
+static void drawQuestionScreen(int question_index, const char* last_label, const char* status_text) {
+    gfx_fillScreen(0x0000);
+    gfx_setCursor(10, 10);
+    gfx_setTextColor(0xFFFF, 0x0000);
+    gfx_puts((char*)"AUDIO QUESTION MODE");
+    gfx_setCursor(10, 50);
+    gfx_puts((char*)kSpeechQuestions[question_index]);
+    gfx_setCursor(10, 90);
+    gfx_puts((char*)"Last label:");
+    gfx_setCursor(10, 110);
+    gfx_puts((char*)last_label);
+    gfx_setCursor(10, 150);
+    gfx_puts((char*)status_text);
+    lcd_show_frame();
+}
+
+static void drawCompletionScreen(uint8_t branch_path) {
+    gfx_fillScreen(0x001F);
+    gfx_setCursor(10, 10);
+    gfx_setTextColor(0xFFFF, 0x001F);
+    gfx_puts((char*)"ROUND COMPLETE");
+    gfx_setCursor(10, 50);
+    gfx_puts((char*)"You picked:");
+    gfx_setCursor(10, 90);
+    gfx_puts((char*)kSpeechEndings[branch_path]);
+    gfx_setCursor(10, 150);
+    gfx_puts((char*)"Reset board to play again");
     lcd_show_frame();
 }
 
@@ -201,30 +239,16 @@ int main(void) {
 
     int question_index = 0;
     uint8_t branch_path = 0;
+    bool round_complete = false;
     const char* last_label = "waiting";
     const char* status_text = "Say yes or no";
 
     while (1) {
-        gfx_fillScreen(0x0000);
-        gfx_setCursor(10, 10);
-        gfx_setTextColor(0xFFFF, 0x0000);
-        gfx_puts((char*)"AUDIO QUESTION MODE");
-
-        gfx_setCursor(10, 50);
-        if (question_index < kQuestionCount) {
-            gfx_puts((char*)kSpeechQuestions[question_index]);
+        if (round_complete) {
+            drawCompletionScreen(branch_path);
         } else {
-            gfx_puts((char*)"QUESTIONNAIRE COMPLETE");
+            drawQuestionScreen(question_index, last_label, status_text);
         }
-
-        gfx_setCursor(10, 90);
-        gfx_puts((char*)"Last label:");
-        gfx_setCursor(10, 110);
-        gfx_puts((char*)last_label);
-
-        gfx_setCursor(10, 150);
-        gfx_puts((char*)status_text);
-        lcd_show_frame();
 
         uint8_t sync1 = 0;
         uint8_t sync2 = 0;
@@ -320,40 +344,17 @@ int main(void) {
         }
 
         if (question_index >= kQuestionCount) {
-            gfx_fillScreen(0x001F);
-            gfx_setCursor(10, 10);
-            gfx_setTextColor(0xFFFF, 0x001F);
-            gfx_puts((char*)"QUESTIONNAIRE COMPLETE");
-            gfx_setCursor(10, 50);
-            gfx_puts((char*)kSpeechEndings[branch_path]);
-            gfx_setCursor(10, 90);
-            gfx_puts((char*)"Say anything to replay");
-            lcd_show_frame();
-            if (heard_yes || heard_no) {
-                question_index = 0;
-                branch_path = 0;
-                status_text = "Restarting...";
-            }
+            round_complete = true;
+            status_text = "Round complete";
+            drawCompletionScreen(branch_path);
         } else {
-            gfx_fillScreen(0x0000);
-            gfx_setCursor(10, 10);
-            gfx_setTextColor(0xFFFF, 0x0000);
-            gfx_puts((char*)"AUDIO QUESTION MODE");
-            gfx_setCursor(10, 50);
-            gfx_puts((char*)kSpeechQuestions[question_index]);
-            gfx_setCursor(10, 90);
-            gfx_puts((char*)"Last label:");
-            gfx_setCursor(10, 110);
-            gfx_puts((char*)last_label);
-            gfx_setCursor(10, 150);
-            gfx_puts((char*)status_text);
-            lcd_show_frame();
+            drawQuestionScreen(question_index, last_label, status_text);
         }
 
         usart_send_blocking(USART1, 0xBB);
         usart_send_blocking(USART1, 0x66);
         usart_send_blocking(USART1, result_code);
-        if (question_index >= kQuestionCount) {
+        if (round_complete) {
             usart_send_blocking(USART1, 0xBB);
             usart_send_blocking(USART1, 0x67);
             usart_send_blocking(USART1, branch_path);

@@ -1,0 +1,5 @@
+# Python dependencies used by `python_scripts/` and `test_image.py`
+pyserial
+sounddevice
+numpy
+opencv-python

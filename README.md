@@ -19,6 +19,45 @@ sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi build-essential git
 sudo apt install openocd
 ```
 
+## Python Setup
+
+This repository also includes helper Python scripts in `python_scripts/` plus `test_image.py`.
+
+The Python packages are listed in [requirements.txt](/home/patil/embproj/requirements.txt).
+
+### Create a virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+If `python3 -m venv` fails on Ubuntu/Debian, install the OS package first:
+
+```bash
+sudo apt update
+sudo apt install python3.12-venv python3-pip
+```
+
+For microphone capture used by `python_scripts/main.py`, Linux systems often also need ALSA/PortAudio support:
+
+```bash
+sudo apt install portaudio19-dev libasound2-dev
+```
+
+### Run the Python scripts
+
+```bash
+source .venv/bin/activate
+python python_scripts/check_port.py
+python python_scripts/main.py
+python python_scripts/main.py --port /dev/ttyACM0
+python python_scripts/echo.py
+python test_image.py
+```
+
 ### Initializing the Project
 
 This project uses `libopencm3` as a submodule. Before building for the first time, ensure submodules are initialized:
